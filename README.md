@@ -1,8 +1,8 @@
 # CarboRustxt
 
-Rust Carbon Chat Customisation. A lightweight Carbon plugin for configuring server labels, admin/moderator/player name colours, server message and global chat text colours, custom emojis, and delayed onjoin messages with optional recurring server announcements on RustDedicated servers.
+Rust Carbon Chat Customisation. A lightweight Carbon plugin for configuring server labels, admin/moderator/player name colours, server message and global chat text colours, and custom emojis on RustDedicated servers.
 
-Rust server owners and admins can use `CarboRustxt` to set custom coloured text and emojis in global chat for aesthetic purposes, configure onjoin messages and recurring announcements, and log successfully saved configuration commands.  
+Rust server owners and admins can use `CarboRustxt` to set custom coloured text and emojis in global chat for aesthetic purposes, and log any commands that are used when setting them.  
 
 Created by [Feroxi Forge](https://rust.penthux.net), for customising in-game global chat and server messages on public game servers, it is now shared with the wider Rust server owner/admin community.
 
@@ -262,24 +262,24 @@ carborustxt server emoji none
 
 ### Server Onjoin Message
 
-Configure a message to be displayed to a player after they connect to the Rust server:
+Configure a message to be displayed to a player after they connect to the Rust server. Example message:
 
 ```text
 carborustxt server onjoin "Welcome! Please read the server rules before playing."
 ```
 
-The onjoin message is sent to the connecting player only, after the configured delay. It uses the configured SERVER label colour, server message text colour and server emoji. The native Rust server icon remains unchanged. There is no need to include the SERVER label, configured server emoji or colour codes in the message text itself.
+The onjoin message is sent to the connecting player only, after the configured delay. It uses the configured SERVER label colour, server message text colour and server emoji. The native Rust server icon remains unchanged. There's no need to include the SERVER label, configured server emoji or colour codes in the message text itself.
 
 Enclose the message in double quotes so it is passed to the Rust console as a single argument.
 
-The values `none`, `reset` and `delay` are reserved for onjoin configuration commands and cannot be used as complete message texts.
+The values `none`, `reset` and `delay` are reserved for `onjoin` configuration commands and cannot be used as complete message texts.
 
 ### Server Onjoin Delay
 
-Set the delay, in seconds, between a player connecting to the Rust server and their onjoin message being sent:
+Set the delay, in seconds, between a player connecting to the Rust server and their `onjoin` message being sent:
 
 ```text
-carborustxt server onjoin delay 10
+carborustxt server onjoin delay 180
 ```
 
 The default delay is 180 seconds. The value must be a non-negative whole number of seconds. Setting the delay to `0` sends the onjoin message immediately on connection.
