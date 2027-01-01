@@ -93,7 +93,7 @@ git clone https://github.com/FeroxiForge/carborustxt.git
 
 ## Installation
 
-1. Place `carborustxt.cs` in `carbon/plugins/`. There should only be one copy of the plugin in this directory.
+1. Place `carborustxt.cs` in `carbon/plugins/` directory. There should only be one copy of the plugin in this directory.
 2. Run the following commands via the server console or RCON:
 
 ```text
