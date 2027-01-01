@@ -362,4 +362,9 @@ See [CHANGELOG.md](CHANGELOG.md) for development history and release changes.
 
 ## Licence
 
-CarboRustxt is released under the MIT licence. The licence and copyright notice are included in the plugin source.
+`CarboRustxt` is released under the [MIT License](LICENSE).
+
+Copyright © 2026 Penthux.NET (rust.penthux.net)
+
+\# F3F0     
+\# 14N4<3:\*
