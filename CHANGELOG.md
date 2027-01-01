@@ -4,11 +4,11 @@ Rust Carbon Chat Customisation. Development history and release changes.
 
 ## v1.3.18 - 2027-01-01
 
-- Added configurable onjoin messages using the existing server colours and emoji.
-- Added a configurable delivery delay (default 180 seconds).
-- Added optional recurring server announcements at configurable intervals in minutes.
-- Added commands to remove the message or reset its settings.
-- Integrated the new settings with the master switch, status output, configuration file and audit logs.
+- Added configurable player onjoin message.
+- Added a configurable delivery delay for onjoin message (default 180 seconds).
+- Added optional recurring server announcements at configurable intervals.
+- Added commands to remove the onjoin/repeat message or reset it to defaults.
+- Integrated the new elements with a master on/off setting, status output, configuration file and audit logs.
 - Added automatic configuration migration, preserving existing settings.
 
 ## v1.2.11 - 2027-01-01
