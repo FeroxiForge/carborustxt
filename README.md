@@ -410,7 +410,7 @@ Also, in Rust game settings, navigate to `Options` -> `User Interface` and ensur
 
 Run `carborustxt` and confirm that `master = 1` is set. Check that the intended settings are present. Send a new global chat message or use Rust's native `say "some text to send to the server"` command to test the server output and formatting.
 
-If `CarboRustxt` fails to load, run `c.plugins` to inspect the compilation error. Check for other chat formatting plugins - [Oxide](https://oxidemod.com) or [Carbon framework](https://carbonmod.gg/) - that may be interfering with Rust server global chat messages.
+If `CarboRustxt` fails to load, run `c.plugins` to inspect the compilation error. Check for other chat formatting plugins - [Oxide](https://oxidemod.com) or [Carbon](https://carbonmod.gg/) framework - that may be interfering with Rust server global chat messages.
 
 ## ChangeLog
 
