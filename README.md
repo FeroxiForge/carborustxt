@@ -58,7 +58,7 @@ Created by [Feroxi Forge](https://rust.penthux.net), for customising in-game glo
 
 ## Requirements
 
-A RustDedicated server running the [Carbon framework](https://carbonmod.gg/). No additional plugins are required.
+A RustDedicated server running the [Carbon](https://carbonmod.gg/) framework. No additional plugins are required.
 
 ## Directory Layout
 
@@ -424,3 +424,4 @@ Copyright © 2026 Penthux.NET (rust.penthux.net)
 
 \# F3F0     
 \# 14N4<3:\*
+\#EOF<\*>
