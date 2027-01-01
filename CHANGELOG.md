@@ -6,7 +6,16 @@ Rust Carbon Chat Customisation. Development history and release changes.
 
 - Consolidated the alpha functionality into the release build.
 - Updated the plug-in version and documentation to v1.2.11.
-- Added the README and CHANGELOG documentation.
+- Added README and CHANGELOG documentation.
+
+## v0.0.8 - 2027-01-01
+
+- Completed alpha/beta testing successfully, with fixes applied.
+- Corrected Harmony and ConsoleSystem.Arg compatibility issues during Carbon compilation.
+- Corrected native server chat packet handling so server label colours, message colours and emojis are applied to announcements.
+- Added a distinct validation error for partial hexadecimal colour codes.
+- Revised master switch validation feedback.
+- Removed temporary debugging code used during testing.
 
 ## v0.0.6 - 2027-01-01
 
@@ -18,12 +27,9 @@ Rust Carbon Chat Customisation. Development history and release changes.
 - Preserved native player avatars and the Rust server icon.
 - Added the master switch to disable and restore custom chat formatting without resetting individual settings.
 - Added owner/admin console and RCON configuration commands with immediate JSON persistence.
-- Added strict six-digit hexadecimal validation, including a distinct error for partial hex codes.
+- Added strict six-digit hexadecimal validation.
 - Added emoji filename and file existence validation when assigning custom emojis.
 - Added daily UTC configuration audit logs with SET entries, including in-game owner/admin, RCON and server console identification.
-- Corrected Harmony and ConsoleSystem.Arg compatibility issues during Carbon compilation.
-- Corrected native server chat packet handling so server label colours, message colours and emojis are applied to announcements.
-- Revised master switch validation feedback and removed trailing full stops from console output.
 
 ## v0.0.1 - 2026-12-31
 

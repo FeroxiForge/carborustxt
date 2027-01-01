@@ -2,6 +2,8 @@
 
 Rust Carbon Chat Customisation. A lightweight Carbon plugin for configuring server labels, admin/moderator/player name colours, server message and global chat text colours, and custom emojis on RustDedicated servers.
 
+Rust server owners and admins can use `CarboRustxt` to set custom coloured text and emojis in global chat for aesthetic purposes, and log any commands that are used when setting them.  
+
 Created by [Feroxi Forge](https://rust.penthux.net), for customising in-game global chat and server messages on public game servers, it is now shared with the wider Rust server owner/admin community.
 
 *Note: [Rust](https://rust.facepunch.com/) is the multiplayer survival game by Facepunch Studios, not the Rust programming language.*
@@ -18,18 +20,21 @@ Created by [Feroxi Forge](https://rust.penthux.net), for customising in-game glo
   - [Saving Configuration](#saving-configuration)
   - [Default Settings](#default-settings)
   - [Hexadecimal Colour Codes](#hexadecimal-colour-codes)
-  - [Custom Emojis](#custom-emojis)
+  - [Server Custom Emojis](#server-custom-emojis)
   - [Master Setting](#master-setting)
 - [Server Settings](#server-settings)
   - [Server Label Colour](#server-label-colour)
   - [Server Message Text Colour](#server-message-text-colour)
   - [Server Emoji](#server-emoji)
+  - [Remove Server Emoji](#remove-server-emoji)
 - [User Settings](#user-settings)
   - [Command Aliases](#command-aliases)
   - [User Name Colours](#user-name-colours)
   - [Global Chat Text Colour](#global-chat-text-colour)
-  - [Role-based Emojis](#role-based-emojis)
-  - [Personal Emojis](#personal-emojis)
+  - [Role-based Custom Emojis](#role-based-custom-emojis)
+  - [Remove Role-based Custom Emojis](#remove-role-based-custom-emojis)
+  - [Personal Custom Emojis](#personal-custom-emojis)
+  - [Remove Personal Custom Emojis](#remove-personal-custom-emojis)
 - [Configuration Logs](#configuration-logs)
 - [Troubleshooting](#troubleshooting)
 - [ChangeLog](#changelog)
@@ -47,7 +52,9 @@ Created by [Feroxi Forge](https://rust.penthux.net), for customising in-game glo
 - Immediate configuration changes via the F1 console, server console, or RCON.
 - Daily timestamped configuration audit logs.
 
-`CarboRustxt` preserves native Steam avatars and the Rust server icon. It modifies global player chat and native server announcements, not team or local chat. It does not change gameplay or log player conversations.
+`CarboRustxt` preserves native Steam avatars and the Rust server icon. It modifies global player chat and native server announcements, not team or local chat. 
+
+`CarboRustxt` doesn't change Rust game mechanics or any intended gameplay. Nor does it log player activity or conversations.
 
 ## Requirements
 
@@ -71,7 +78,7 @@ server/
     `-- serveremoji/
 ```
 
-CarboRustxt manages its JSON configuration and audit log directory. The `serveremoji` directory is Rust's native directory for custom emoji images. It should already exist, but if not it needs creating.
+`CarboRustxt` manages its JSON configuration and audit log directory. The `serveremoji` directory is Rust's native directory for custom emoji images. It should already exist, but if not it needs creating.
 
 ## Download
 
@@ -92,13 +99,13 @@ c.plugins
 carborustxt
 ```
 
-Confirm that CarboRustxt is listed and that there are no compilation errors for the plugin.
+Confirm that `CarboRustxt` is listed and that there are no compilation errors for the plugin.
 
 ## Configuration
 
 ### Authorisation
 
-CarboRustxt uses Rust's native `authLevel`:
+`CarboRustxt` uses Rust's native `authLevel`:
 
 | Auth level | Role | Can configure CarboRustxt |
 | --- | --- | --- |
@@ -112,9 +119,15 @@ Run `carborustxt` without arguments to display the version and current settings,
 
 ### Saving Configuration
 
-Changes made using the console command take effect immediately and are saved to `carbon/configs/CarboRustxt.json`. A successful change returns `Saved`.
+Changes made using the console command take effect immediately and are saved to `carbon/configs/CarboRustxt.json`. A successful change returns `Saved` output.
 
-There is no requirement to run `server.writecfg`, reload CarboRustxt or restart the Rust server after changing a setting. If editing the JSON configuration file manually, reload CarboRustxt afterwards. Invalid configuration values are rejected.
+There is no requirement to run `server.writecfg`, reload `CarboRustxt` or restart the Rust server after changing a setting. If editing the JSON configuration file manually, reload `CarboRustxt` afterwards. 
+
+```bash
+c.reload carborustxt
+```
+
+**NB:** Invalid configuration values are rejected.
 
 ### Default Settings
 
@@ -138,11 +151,13 @@ No personal emojis are assigned by default. All emoji settings are optional.
 
 Colours must use the full `#RRGGBB` format: a leading `#` followed by exactly six hexadecimal characters (0-9, A-F or a-f). Lowercase values are accepted and saved in uppercase.
 
-Short codes such as `#EEE` are not supported. When entering a command through a shell-based RCON client, quote the hexadecimal value to prevent the shell from interpreting `#` as a comment.
+Short codes such as `#EEE` aren't supported. When entering a command through a shell-based RCON client, enclose the "#RRGGBB" value in double quotes to prevent the shell from interpreting # as a comment.
 
-### Custom Emojis
+### Server Custom Emojis
 
-CarboRustxt uses Rust's existing server emoji system. The image files are not embedded in the plugin.
+`CarboRustxt` uses Rust's native server emoji system. Custom emoji image files aren't included with this plugin. You need to provide these custom emoji images yourself.
+
+Official documentation for adding Server Custom Emojis can be reviewed on Facepunch's [Rust Wiki](https://wiki.facepunch.com/rust/server-custom-emojis).
 
 #### Image Requirements
 
@@ -159,21 +174,25 @@ When adding, replacing or removing images in that directory, run:
 server.resetserveremoji
 ```
 
-Connected players must reconnect to receive the updated emoji collection. A plugin reload alone does not refresh Rust's emoji collection. See the [official Rust custom emoji documentation](https://wiki.facepunch.com/rust/server-custom-emojis) for image requirements and client behaviour.
+**NB: A plugin reload alone (i.e. `c.reload carborustxt`) doesn't refresh Rust's emoji collection.** 
+
+Any currently connected players must reconnect (i.e. log out and back in) to be able to use any emojis that are updated while they're online. See the [official Rust custom emoji documentation](https://wiki.facepunch.com/rust/server-custom-emojis) for image requirements and client behaviour.
 
 #### Emoji Assignment
 
-Reference the filename without its extension, enclosed in colons. For example, `admin.png` becomes `:admin:`.
+Reference the filename without its extension, enclosed in colons. For example, `admin.png` becomes `:admin:` and `my_awesome_image-256x256.jpg` becomes `:my_awesome_image-256x256:`.
 
-An emoji appears between the player name or SERVER label and the message text. Rust's native avatar or server icon remains unchanged.
+All emojis appear between the player name or SERVER label and the outputted message text. Rust's native avatar or server icon remains unchanged.
 
-The image must exist in the `serveremoji` directory when the command is entered. CarboRustxt checks for a matching PNG or JPG file, but Rust handles image loading and rendering. Match the filename's case exactly.
+The image must exist in the `serveremoji` directory when the command is entered. `CarboRustxt` checks for a matching PNG or JPG file, but Rust handles image loading and rendering. Match the filename's case exactly.
 
-Changing an assignment to an emoji that clients already have does not require a reconnect.
+**NB: if the emoji image doesn't already exist when it is set via `carborustxt` you will receive an error output.**
+
+*Additional note: changing an assignment to an emoji that players can already use doesn't require them to reconnect to the Rust server.*
 
 #### Removing an Assignment
 
-Set the emoji value to `none` to remove an assignment. Omitting the value after `emoji`, or supplying an empty quoted value, also clears the assignment. Clearing an assignment does not delete the image file or change any other setting.
+Set the emoji value to `none` to remove an assignment. Omitting the value after `emoji`, or supplying an empty quoted value, also clears the assignment. Clearing an assignment doesn't delete the image file or change any other setting.
 
 ### Master Setting
 
@@ -184,7 +203,7 @@ carborustxt master 0
 carborustxt master 1
 ```
 
-Set `master` to `0` to disable `CarboRustxt` and restore native Rust chat formatting, or `1` to enable `CarboRustxt`. Disabling the plugin's customisation does not delete or reset individual settings. Re-enabling it restores the configured colours and emojis.
+Set `master` to `0` to disable `CarboRustxt` and restore native Rust chat formatting, or `1` to enable `CarboRustxt`. Disabling the plugin's customisation doesn't delete or reset individual settings. Re-enabling it restores the configured colours and emojis stored in the `CarboRustxt.json` file.
 
 ## Server Settings
 
@@ -214,11 +233,13 @@ carborustxt server #FFD700
 
 ### Server Emoji
 
-Assign a custom emoji to server messages:
+Assign a custom emoji to server messages (e.g. `my_server_icon_emoji.png`):
 
 ```text
-carborustxt server emoji :ff_seal_256:
+carborustxt server emoji :my_server_icon_emoji:
 ```
+
+### Remove Server Emoji
 
 Remove the server emoji using:
 
@@ -259,15 +280,31 @@ The `text` setting controls all global player chat message text colours, regardl
 carborustxt text #EEEEEE
 ```
 
-### Role-based Emojis
+### Role-based Custom Emojis
 
-Assign a custom emoji to admins, moderators or normal players:
+Assign a custom emoji to admins (e.g. `admin_icon_emoji.png`):
 
 ```text
-carborustxt admin emoji :admin:
-carborustxt moderator emoji :mod:
-carborustxt player emoji :player:
+carborustxt admin emoji :admin_icon_emoji:
+carborustxt owner emoji :admin_icon_emoji:
 ```
+
+Assign a custom emoji to moderators (e.g. `mod_icon_emoji.png`):
+
+```text
+carborustxt moderator emoji :mod_icon_emoji:
+carborustxt mod emoji :mod_icon_emoji:
+
+```
+
+Assign a custom emoji to normal players (e.g. `player_icon_emoji.png`):
+
+```text
+carborustxt player emoji :player_icon_emoji:
+carborustxt user emoji :player_icon_emoji:
+```
+
+### Remove Role-based Custom Emojis
 
 Remove the role emoji using:
 
@@ -277,38 +314,41 @@ carborustxt moderator emoji none
 carborustxt player emoji none
 ```
 
-### Personal Emojis
+### Personal Custom Emojis
 
-An individual player can be assigned an emoji irrespective of their authorisation level.
+An individual player can be assigned an emoji irrespective of their authLevel status, based on their username and/or SteamID64.
 
-There are three supported command formats:
+These are the supported `CarboRustxt` command formats:
 
 ```text
-carborustxt "Player Name" emoji :custom_icon:
-carborustxt 76561198000000000 emoji :custom_icon:
-carborustxt 76561198000000000 "Player Name" emoji :custom_icon:
+carborustxt "Player-Name" emoji :custom_icon:
+carborustxt 76561198000000001 emoji :custom_icon:
+carborustxt 76561198000000001 "Player-Name" emoji :custom_icon:
 ```
 
-Replace the example name and SteamID64 with the intended player's details.
+Obviously, replace the example name and SteamID64 with the intended player's details.
 
+**NOTES when Adding personal custom emojis:**
 - When using a player name, the player must be online. The name must match exactly, ignoring case. Use quotation marks for names containing spaces.
-- Using the player's SteamID64 allows assignment even when the player is offline.
+- Using the player's SteamID64 allows assignment even if/when the player is offline.
 - The optional quoted name after the SteamID64 is a descriptive label, not a name change.
-- The SteamID64 is the permanent identifier used for the assignment.
+- The SteamID64 is a unique 17-digit number assigned by Steam that's immutable, even though their Steam Profile Name (or Display Name) may change.
 
-A personal emoji **overrides** the player's role emoji. It does not affect their name colour, chat text colour or Steam avatar.
+A personal emoji **overrides** the player's role emoji. It doesn't affect their name colour, chat text colour or Steam avatar.
+
+### Remove Personal Custom Emojis
 
 Remove a personal assignment with:
 
 ```text
-carborustxt 76561198000000000 emoji none
+carborustxt 76561198000000001 emoji none
 ```
 
-The player will revert to their configured role emoji, or to no custom emoji if that role has none assigned.
+The player will revert to the configured role-based emoji, or have no custom emoji if that authLevel has none assigned.
 
 ## Configuration Logs
 
-CarboRustxt records successful configuration commands in a dedicated daily plain-text audit log:
+`CarboRustxt` records successful configuration commands in a dedicated daily plain-text audit log:
 
 ```text
 carbon/carborustxt-logs/carborustxt_config_YYYY-MM-DD.log
@@ -326,7 +366,11 @@ Example entries:
 
 Only successfully saved configuration commands generate SET entries. Read-only status requests, rejected commands, ordinary chat messages and manual JSON edits are not recorded by this audit log.
 
-The log records configuration changes even when `master` is disabled. If a configuration change is saved but cannot be written to the audit log, CarboRustxt reports the logging error separately.
+The log records configuration changes even when `master` is disabled. If a configuration change is saved but can't be written to the audit log, `CarboRustxt` reports the logging error separately. 
+
+`CarboRustxt` doesn't monitor or record when any custom colour text or emojis have been used.
+
+**NB: log files and entries are generated only once `carborustxt` commands have successfully saved configuration changes on the Rust server. Status requests and rejected commands are not logged. On days where no `carborustxt` commands have been successful, there won't be any logs. If you're ever puzzled about why `carborustxt` logs may be skipping days, that's why. `Carborustxt` doesn't generate empty log files.**
 
 ## Troubleshooting
 
@@ -338,7 +382,7 @@ ERROR - partial hex code. Use full hex codes: #RRGGBB
 ERROR - master must be 0 [disabled] or 1 [enabled]
 ```
 
-Use a complete hexadecimal colour code, including the leading `#`. Use only `0` or `1` for the master switch.
+Use a complete hexadecimal colour code, including the leading `#`. Use only `0` (disable) or `1` (enable) for the master switch.
 
 ### Emoji File Not Found
 
@@ -346,19 +390,31 @@ Use a complete hexadecimal colour code, including the leading `#`. Use only `0` 
 ERROR - no emoji file found! Check the filename or upload it to the serveremoji directory
 ```
 
-Check the filename, extension and server identity directory. Specify the emoji name without the file extension, enclosed in colons.
+Check for typos in the filename and file extension. Check that the file is actually in the `serveremoji` directory and not somewhere else. Specify the emoji name without the file extension, enclosed in colons, when assigning custom emojis. For example: `this_emoji_image.png` becomes `:this_emoji_image:`
 
-If an emoji displays as plain text or does not appear, check the image format, dimensions and file size. Run `server.resetserveremoji` after changing the image files and reconnect to the server. Also check the client's emoji display options.
+Example command:
+```text
+carborustxt player emoji :this_emoji_image:
+```
+
+If an emoji displays as plain text or doesn't appear, check the image format, dimensions and file size. Run `server.resetserveremoji` in the F1 Console or via RCON after changing the image files and reconnect (i.e. log out and back in) to the server. 
+
+Example command:
+```text
+server.resetserveremoji
+```
+
+Also, in Rust game settings, navigate to `Options` -> `User Interface` and ensure that both `Block Emoji` and `Block Server Emoji` are disabled.
 
 ### Chat Formatting Not Applied
 
-Run `carborustxt` and confirm that `master = 1`. Check that the intended settings are present. Send a new global chat message or use Rust's native `say` command to test the server formatting.
+Run `carborustxt` and confirm that `master = 1` is set. Check that the intended settings are present. Send a new global chat message or use Rust's native `say "some text to send to the server"` command to test the server output and formatting.
 
-If CarboRustxt fails to load, run `c.plugins` to inspect the compilation error. Check for other chat formatting plugins that may interfere with the same chat messages.
+If `CarboRustxt` fails to load, run `c.plugins` to inspect the compilation error. Check for other chat formatting plugins - [Oxide](https://oxidemod.com) or [Carbon framework](https://carbonmod.gg/) - that may be interfering with Rust server global chat messages.
 
 ## ChangeLog
 
-See [CHANGELOG.md](CHANGELOG.md) for development history and release changes.
+See the `CarboRustxt` [CHANGELOG.md](CHANGELOG.md) for development history and release changes.
 
 ## Licence
 
