@@ -270,11 +270,7 @@ carborustxt server onjoin "Welcome! Please read the server rules before playing.
 
 The onjoin message is sent to the connecting player only, after the configured delay. It uses the configured SERVER label colour, server message text colour and server emoji. The native Rust server icon remains unchanged. There is no need to include the SERVER label, configured server emoji or colour codes in the message text itself.
 
-Enclose the message in double quotes so it is passed to the Rust console as a single argument. If using a shell-based RCON client that passes arguments through to the Rust console, ensure that the double quotes are preserved. For example, using RustACS:
-
-```bash
-rustacs carborustxt server onjoin '"Welcome! Please read the server rules before playing."'
-```
+Enclose the message in double quotes so it is passed to the Rust console as a single argument.
 
 The values `none`, `reset` and `delay` are reserved for onjoin configuration commands and cannot be used as complete message texts.
 
@@ -298,12 +294,6 @@ Configure the onjoin message to also be broadcast to all connected players at a 
 
 ```text
 carborustxt server onjoin "Welcome! Please read the server rules before playing." repeat 60
-```
-
-Using RustACS:
-
-```bash
-rustacs carborustxt server onjoin '"Welcome! Please read the server rules before playing."' repeat 60
 ```
 
 In the above example, the same message will be sent individually to each player when they connect (after the configured onjoin delay), and broadcast to all connected players every 60 minutes. The repeat interval must be a positive whole number of minutes.
