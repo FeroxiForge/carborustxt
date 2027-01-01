@@ -9,7 +9,7 @@
 // 2027-01-01 - v0.0.8  - Exaga : alpha/beta testing [passed - with fixes]
 // 2027-01-01 - v1.2.11 - F3F0  : release version 
 //
-// A RustDedicated Carbon plug-in for customising server labels, admin/moderator/
+// A RustDedicated Carbon plugin for customising server labels, admin/moderator/
 // player name colours, server message and global chat text colours, and custom
 // server-based, role-based and personal emojis, with configuration audit logging.
 //
