@@ -1,8 +1,8 @@
 # CarboRustxt
 
-Rust Carbon Chat Customisation. A lightweight Carbon plugin for configuring server labels, admin/moderator/player name colours, server message and global chat text colours, and custom emojis on RustDedicated servers.
+Rust Carbon Chat Customisation. A lightweight Carbon plugin for configuring server labels, admin/moderator/player name colours, server message and global chat text colours, custom emojis, and delayed onjoin messages with optional recurring server announcements on RustDedicated servers.
 
-Rust server owners and admins can use `CarboRustxt` to set custom coloured text and emojis in global chat for aesthetic purposes, and log any commands that are used when setting them.  
+Rust server owners and admins can use `CarboRustxt` to set custom coloured text and emojis in global chat for aesthetic purposes, configure onjoin messages and recurring announcements, and log successfully saved configuration commands.  
 
 Created by [Feroxi Forge](https://rust.penthux.net), for customising in-game global chat and server messages on public game servers, it is now shared with the wider Rust server owner/admin community.
 
@@ -27,6 +27,12 @@ Created by [Feroxi Forge](https://rust.penthux.net), for customising in-game glo
   - [Server Message Text Colour](#server-message-text-colour)
   - [Server Emoji](#server-emoji)
   - [Remove Server Emoji](#remove-server-emoji)
+  - [Server Onjoin Message](#server-onjoin-message)
+  - [Server Onjoin Delay](#server-onjoin-delay)
+  - [Server Onjoin Repeat](#server-onjoin-repeat)
+  - [Remove Server Onjoin Message](#remove-server-onjoin-message)
+  - [Reset Server Onjoin Settings](#reset-server-onjoin-settings)
+  - [Native Server MOTD](#native-server-motd)
 - [User Settings](#user-settings)
   - [Command Aliases](#command-aliases)
   - [User Name Colours](#user-name-colours)
@@ -47,12 +53,14 @@ Created by [Feroxi Forge](https://rust.penthux.net), for customising in-game glo
 - Independent colours for the Rust server label and server messages.
 - Custom emojis for server messages, admins, moderators and normal players based on authLevel (2 = Owner, 1 = Moderator, 0 = Normal Player).
 - Personal emojis assigned to individual players, taking precedence over their role emoji.
+- Configurable onjoin messages sent to individual players after connecting, with a custom delay.
+- Optional recurring broadcasts of the onjoin message to all connected players.
 - Native Rust authorisation levels, with no additional permissions to configure.
 - A master on/off setting to enable or disable all `carborustxt` chat customisation.
 - Immediate configuration changes via the F1 console, server console, or RCON.
 - Daily timestamped configuration audit logs.
 
-`CarboRustxt` preserves native Steam avatars and the Rust server icon. It modifies global player chat and native server announcements, not team or local chat. 
+`CarboRustxt` preserves native Steam avatars and the Rust server icon. It modifies global player chat and native server chat announcements (e.g. messages sent using `say`), not team or local chat. It also provides its own onjoin messages and recurring server announcements, independently of Rust's native MOTD. 
 
 `CarboRustxt` doesn't change Rust game mechanics or any intended gameplay. Nor does it log player activity or conversations.
 
@@ -115,7 +123,7 @@ Confirm that `CarboRustxt` is listed and that there are no compilation errors fo
 
 The `carborustxt` command is available to owners/admins through the in-game F1 console (auth level 2), the server console and RCON. No additional Carbon permissions or groups are required.
 
-Run `carborustxt` without arguments to display the version and current settings, including any personal emoji assignments.
+Run `carborustxt` without arguments to display the version and current settings, including the server onjoin message, delay, repeat interval and any personal emoji assignments.
 
 ### Saving Configuration
 
@@ -137,6 +145,9 @@ c.reload carborustxt
 | `server label` | `#FFD700` | SERVER label colour |
 | `server text` | `#FFD700` | Server message text colour |
 | `server emoji` | `none` | Server emoji |
+| `server onjoin` | `none` | Onjoin message (disabled by default) |
+| `server onjoin delay` | `180` | Delay in seconds after a player connects |
+| `server onjoin repeat` | `0` | Repeat interval in minutes (0 = disabled) |
 | `admin` | `#CD412B` | Admin name colour |
 | `moderator` | `#55AAFF` | Moderator name colour |
 | `player` | `#AAFF55` | Normal player name colour |
@@ -146,6 +157,8 @@ c.reload carborustxt
 | `player emoji` | `none` | Normal player emoji |
 
 No personal emojis are assigned by default. All emoji settings are optional.
+
+When upgrading from v1.2.11, the new onjoin settings are added to the existing JSON configuration with their default values. Existing settings are retained.
 
 ### Hexadecimal Colour Codes
 
@@ -203,7 +216,7 @@ carborustxt master 0
 carborustxt master 1
 ```
 
-Set `master` to `0` to disable `CarboRustxt` and restore native Rust chat formatting, or `1` to enable `CarboRustxt`. Disabling the plugin's customisation doesn't delete or reset individual settings. Re-enabling it restores the configured colours and emojis stored in the `CarboRustxt.json` file.
+Set `master` to `0` to disable `CarboRustxt` and restore native Rust chat formatting, or `1` to enable `CarboRustxt`. Disabling the plugin's customisation doesn't delete or reset individual settings. Re-enabling it restores the configured colours and emojis stored in the `CarboRustxt.json` file. While `master` is disabled, pending onjoin messages are cancelled and recurring announcements are stopped. Re-enabling it restores onjoin messaging for subsequent connections and restarts the repeat timer if configured. The native Rust MOTD is unaffected.
 
 ## Server Settings
 
@@ -246,6 +259,95 @@ Remove the server emoji using:
 ```text
 carborustxt server emoji none
 ```
+
+### Server Onjoin Message
+
+Configure a message to be displayed to a player after they connect to the Rust server:
+
+```text
+carborustxt server onjoin "Welcome! Please read the server rules before playing."
+```
+
+The onjoin message is sent to the connecting player only, after the configured delay. It uses the configured SERVER label colour, server message text colour and server emoji. The native Rust server icon remains unchanged. There is no need to include the SERVER label, configured server emoji or colour codes in the message text itself.
+
+Enclose the message in double quotes so it is passed to the Rust console as a single argument. If using a shell-based RCON client that passes arguments through to the Rust console, ensure that the double quotes are preserved. For example, using RustACS:
+
+```bash
+rustacs carborustxt server onjoin '"Welcome! Please read the server rules before playing."'
+```
+
+The values `none`, `reset` and `delay` are reserved for onjoin configuration commands and cannot be used as complete message texts.
+
+### Server Onjoin Delay
+
+Set the delay, in seconds, between a player connecting to the Rust server and their onjoin message being sent:
+
+```text
+carborustxt server onjoin delay 10
+```
+
+The default delay is 180 seconds. The value must be a non-negative whole number of seconds. Setting the delay to `0` sends the onjoin message immediately on connection.
+
+Changing the delay does not change the message or its repeat interval. The new delay applies to subsequent player connections, not to messages already scheduled for connected players.
+
+**NB:** The delay is measured from the player connection event, not from when the player's client has finished loading custom server emoji images.
+
+### Server Onjoin Repeat
+
+Configure the onjoin message to also be broadcast to all connected players at a specified interval:
+
+```text
+carborustxt server onjoin "Welcome! Please read the server rules before playing." repeat 60
+```
+
+Using RustACS:
+
+```bash
+rustacs carborustxt server onjoin '"Welcome! Please read the server rules before playing."' repeat 60
+```
+
+In the above example, the same message will be sent individually to each player when they connect (after the configured onjoin delay), and broadcast to all connected players every 60 minutes. The repeat interval must be a positive whole number of minutes.
+
+The repeat timer is server-wide and independent of individual player connections. It starts when the repeat configuration is applied or the plugin is initialised with repetition enabled. Changes to the message, repeat interval or master setting restart or stop the repeat timer as appropriate; changes to the delay, colours or emojis do not restart it.
+
+To keep the onjoin message but disable its recurring broadcasts, set the message again without the `repeat` option:
+
+```text
+carborustxt server onjoin "Welcome! Please read the server rules before playing."
+```
+
+The repeat interval will then be set to `0 [disabled]`. Do not use `repeat 0`, as an explicitly supplied repeat interval must be greater than zero.
+
+### Remove Server Onjoin Message
+
+Remove the custom onjoin message and disable recurring broadcasts without changing the configured delay:
+
+```text
+carborustxt server onjoin none
+```
+
+### Reset Server Onjoin Settings
+
+Remove the custom onjoin message, disable recurring broadcasts and restore the default delay of 180 seconds:
+
+```text
+carborustxt server onjoin reset
+```
+
+Neither `none` nor `reset` changes the configured server label colour, server message text colour or server emoji.
+
+### Native Server MOTD
+
+The native Rust `server.motd` setting is independent of the `CarboRustxt` onjoin message. The plugin does not replace or reformat the native MOTD. Server owners can retain a short native welcome message, including their own colour codes, and use the onjoin message for additional information, custom server emoji and optional recurring announcements.
+
+For example, set the native MOTD via the Rust server console:
+
+```text
+server.motd "<color=#FFD700>SERVER</color> <color=#FFD700>Welcome to the server</color>"
+server.writecfg
+```
+
+The `server.writecfg` command saves the native Rust server setting, not the `CarboRustxt` configuration. Reconnect to see the updated native MOTD. The `CarboRustxt` onjoin configuration is saved separately and does not require `server.writecfg`.
 
 ## User Settings
 
@@ -362,9 +464,10 @@ Example entries:
 2027-01-01 07:18:23 Admin [authLevel=2] SET: carborustxt 76561198000000000 "Player Name" emoji :custom_icon:
 2027-01-01 07:19:04 RCON SET: carborustxt admin #CD412B
 2027-01-01 07:20:12 CONSOLE SET: carborustxt server text #FFD700
+2027-01-01 07:21:00 RCON SET: carborustxt server onjoin "Welcome! Please read the server rules before playing." repeat 60
 ```
 
-Only successfully saved configuration commands generate SET entries. Read-only status requests, rejected commands, ordinary chat messages and manual JSON edits are not recorded by this audit log.
+Only successfully saved configuration commands generate SET entries. This includes changes to the onjoin message, delay and repeat interval, and commands to remove or reset the onjoin settings. The actual delivery of onjoin messages and recurring announcements is not logged. Read-only status requests, rejected commands, ordinary chat messages and manual JSON edits are not recorded by this audit log.
 
 The log records configuration changes even when `master` is disabled. If a configuration change is saved but can't be written to the audit log, `CarboRustxt` reports the logging error separately. 
 
@@ -406,11 +509,19 @@ server.resetserveremoji
 
 Also, in Rust game settings, navigate to `Options` -> `User Interface` and ensure that both `Block Emoji` and `Block Server Emoji` are disabled.
 
+**NB:** Custom server emojis may not render immediately after a player connects. During testing of v1.3.18, the emoji shortcode initially appeared as plain text in server messages; subsequent messages displayed the image correctly after a minute or two, without the player having to use the emoji themselves. Rust handles emoji loading and rendering, not `CarboRustxt`. Allow some time before assuming that an emoji assignment has failed. Previously received messages may still display the shortcode as plain text.
+
 ### Chat Formatting Not Applied
 
 Run `carborustxt` and confirm that `master = 1` is set. Check that the intended settings are present. Send a new global chat message or use Rust's native `say "some text to send to the server"` command to test the server output and formatting.
 
 If `CarboRustxt` fails to load, run `c.plugins` to inspect the compilation error. Check for other chat formatting plugins - [Oxide](https://oxidemod.com) or [Carbon](https://carbonmod.gg/) framework - that may be interfering with Rust server global chat messages.
+
+### Server Onjoin Message Not Displayed
+
+Run `carborustxt` and confirm that `master = 1` is set and that `server onjoin` contains the intended message. Check the configured delay in seconds and reconnect to test the onjoin message. Setting a new onjoin message does not send an immediate welcome message to already connected players.
+
+If recurring announcements are expected, check that `server onjoin repeat` is set to the intended interval in minutes, rather than `0 [disabled]`. Allow the full repeat interval to elapse. Check the server console for any reported onjoin repeat timer errors.
 
 ## ChangeLog
 

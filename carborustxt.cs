@@ -8,10 +8,12 @@
 // 2027-01-01 - v0.0.6  - F3F0  : added custom emojis
 // 2027-01-01 - v0.0.8  - Exaga : alpha/beta testing [passed - with fixes]
 // 2027-01-01 - v1.2.11 - F3F0  : release version 
+// 2027-01-01 - v1.3.18 - F3F0  : added delayed onjoin and repeat messages
 //
 // A RustDedicated Carbon plugin for customising server labels, admin/moderator/
 // player name colours, server message and global chat text colours, and custom
 // server-based, role-based and personal emojis, with configuration audit logging.
+// Supports delayed onjoin messages and optional recurring server announcements.
 //
 // ###
 //
@@ -53,8 +55,8 @@ using Oxide.Plugins;
 
 namespace Carbon.Plugins
 {
-    [Info("CarboRustxt", "FeroxiForge", "1.2.11")]
-    [Description("Configurable Rust global chat colours and server emoji.")]
+    [Info("CarboRustxt", "FeroxiForge", "1.3.18")]
+    [Description("Configurable Rust global chat colours, server emoji and onjoin messages.")]
     public class CarboRustxt : CarbonPlugin
     {
         private const string LogDirectoryName = "carborustxt-logs";
@@ -62,6 +64,8 @@ namespace Carbon.Plugins
         private const string MissingEmoji = "ERROR - no emoji file found! Check the filename or upload it to the serveremoji directory";
         private const string InvalidHex = "ERROR - invalid hex code! Use #RRGGBB";
         private const string PartialHex = "ERROR - partial hex code. Use full hex codes: #RRGGBB";
+        private const int DefaultOnJoinDelay = 180;
+        private const string OnJoinUsage = "ERROR - use carborustxt server onjoin \"Message text\" [repeat minutes], carborustxt server onjoin delay seconds, carborustxt server onjoin none or carborustxt server onjoin reset";
 
         private static readonly Regex HexPattern = new Regex(@"\A#[A-Fa-f0-9]{6}\z");
         private static readonly Regex PartialHexPattern = new Regex(@"\A#[A-Fa-f0-9]{1,5}\z");
@@ -75,6 +79,8 @@ namespace Carbon.Plugins
         private Settings settings;
         private Harmony harmony;
         private string logDirectory;
+        private Timer onJoinRepeatTimer;
+        private int onJoinGeneration;
 
         private class PersonalEmojiSetting
         {
@@ -116,6 +122,15 @@ namespace Carbon.Plugins
 
             [JsonProperty("server-emoji")]
             public string ServerEmoji = "";
+
+            [JsonProperty("server-onjoin")]
+            public string ServerOnJoin = "";
+
+            [JsonProperty("server-onjoin-delay")]
+            public int ServerOnJoinDelay = DefaultOnJoinDelay;
+
+            [JsonProperty("server-onjoin-repeat")]
+            public int ServerOnJoinRepeat = 0;
 
             [JsonProperty("personal-emoji")]
             public Dictionary<ulong, PersonalEmojiSetting> PersonalEmoji = new Dictionary<ulong, PersonalEmojiSetting>();
@@ -193,6 +208,7 @@ namespace Carbon.Plugins
 
                 instance = this;
                 harmony.Patch(original, prefix: new HarmonyMethod(prefix));
+                RefreshOnJoinRepeat();
                 Puts("Rust Carbon Global Chat Text initialised");
             }
             catch (Exception exception)
@@ -210,6 +226,11 @@ namespace Carbon.Plugins
                 instance = null;
             if (harmony != null)
                 harmony.UnpatchAll(PatchId);
+            if (onJoinRepeatTimer != null)
+            {
+                onJoinRepeatTimer.Destroy();
+                onJoinRepeatTimer = null;
+            }
         }
 
         private static string Colour(string value)
@@ -256,6 +277,13 @@ namespace Carbon.Plugins
             ValidateEmojiSyntax(value.PlayerEmoji);
             ValidateEmojiSyntax(value.ServerEmoji);
 
+            if (value.ServerOnJoin == null ||
+                (value.ServerOnJoin.Length != 0 && string.IsNullOrWhiteSpace(value.ServerOnJoin)) ||
+                value.ServerOnJoinDelay < 0 ||
+                value.ServerOnJoinRepeat < 0 ||
+                (value.ServerOnJoin.Length == 0 && value.ServerOnJoinRepeat != 0))
+                throw new ArgumentException("ERROR - invalid server onjoin configuration");
+
             if (value.PersonalEmoji == null)
                 throw new ArgumentException("Invalid personal-emoji configuration");
 
@@ -293,6 +321,77 @@ namespace Carbon.Plugins
         private static string WithEmoji(string emoji, string text)
         {
             return string.IsNullOrEmpty(emoji) ? text : emoji + " " + text;
+        }
+
+        private bool OnJoinEnabled(Settings value)
+        {
+            return instance == this && value != null && value.Master == 1 &&
+                !string.IsNullOrEmpty(value.ServerOnJoin);
+        }
+
+        private void OnPlayerConnected(BasePlayer player)
+        {
+            if (!OnJoinEnabled(settings) || player == null || player.net == null ||
+                player.net.connection == null)
+                return;
+
+            // Capture the connection so a rapid disconnect/reconnect cannot deliver an old welcome.
+            var connection = player.net.connection;
+            int generation = onJoinGeneration;
+            int delay = settings.ServerOnJoinDelay;
+            Action deliver = () =>
+            {
+                Settings value = settings;
+                if (generation != onJoinGeneration || !OnJoinEnabled(value) ||
+                    player == null || !player.IsConnected || player.net == null ||
+                    player.net.connection != connection)
+                    return;
+
+                // ChatMessage delivers a server-channel message to this player only.
+                player.ChatMessage(RichColour(value.ServerLabel, "SERVER") + " " +
+                    WithEmoji(value.ServerEmoji, RichColour(value.ServerText, value.ServerOnJoin)));
+            };
+
+            if (delay == 0)
+                deliver();
+            else
+                timer.Once(delay, () => deliver());
+        }
+
+        private void RepeatOnJoinMessage()
+        {
+            Settings value = settings;
+            if (!OnJoinEnabled(value) || value.ServerOnJoinRepeat == 0)
+                return;
+
+            // Use the existing native server-announcement formatter once, preserving the server icon.
+            ConsoleNetwork.BroadcastToAllClients("chat.add", new object[]
+            {
+                2, 0UL, RichColour("#eee", "SERVER") + " " + value.ServerOnJoin
+            });
+        }
+
+        private bool RefreshOnJoinRepeat()
+        {
+            try
+            {
+                if (onJoinRepeatTimer != null)
+                {
+                    onJoinRepeatTimer.Destroy();
+                    onJoinRepeatTimer = null;
+                }
+
+                Settings value = settings;
+                if (OnJoinEnabled(value) && value.ServerOnJoinRepeat > 0)
+                    onJoinRepeatTimer = timer.Every(value.ServerOnJoinRepeat * 60f, RepeatOnJoinMessage);
+
+                return true;
+            }
+            catch (Exception exception)
+            {
+                PrintError("Unable to update onjoin repeat timer: " + exception.Message.TrimEnd('.'));
+                return false;
+            }
         }
 
         // Harmony binds the first two arguments by position, independently of their names.
@@ -463,6 +562,43 @@ namespace Carbon.Plugins
                 value.PersonalEmoji[id] = new PersonalEmojiSetting { Name = name, Emoji = emoji };
         }
 
+        private static void SetOnJoin(Settings value, string[] args)
+        {
+            if (args.Length >= 3 && args[2].Equals("delay", StringComparison.OrdinalIgnoreCase))
+            {
+                if (args.Length != 4 ||
+                    !int.TryParse(args[3], NumberStyles.None, Invariant, out int seconds) || seconds < 0)
+                    throw new ArgumentException("ERROR - onjoin delay must be a whole number of seconds (0 or greater)");
+                value.ServerOnJoinDelay = seconds;
+                return;
+            }
+
+            if ((args.Length != 3 && args.Length != 5) ||
+                string.IsNullOrWhiteSpace(args[2]))
+                throw new ArgumentException(OnJoinUsage);
+
+            bool reset = args[2].Equals("reset", StringComparison.OrdinalIgnoreCase);
+            if (reset || args[2].Equals("none", StringComparison.OrdinalIgnoreCase))
+            {
+                if (args.Length != 3)
+                    throw new ArgumentException(OnJoinUsage);
+                value.ServerOnJoin = "";
+                value.ServerOnJoinRepeat = 0;
+                if (reset)
+                    value.ServerOnJoinDelay = DefaultOnJoinDelay;
+                return;
+            }
+
+            int minutes = 0;
+            if (args.Length == 5 &&
+                (!args[3].Equals("repeat", StringComparison.OrdinalIgnoreCase) ||
+                !int.TryParse(args[4], NumberStyles.None, Invariant, out minutes) || minutes <= 0))
+                throw new ArgumentException("ERROR - repeat must be a positive whole number of minutes");
+
+            value.ServerOnJoin = args[2];
+            value.ServerOnJoinRepeat = minutes;
+        }
+
         private static void ApplySetting(Settings value, string[] args)
         {
             string target = Target(args[0]);
@@ -471,6 +607,13 @@ namespace Carbon.Plugins
                 if (args.Length != 2 || (args[1] != "0" && args[1] != "1"))
                     throw new ArgumentException("ERROR - master must be 0 [disabled] or 1 [enabled]");
                 value.Master = args[1] == "1" ? 1 : 0;
+                return;
+            }
+
+            if (target == "server" && args.Length >= 2 &&
+                args[1].Equals("onjoin", StringComparison.OrdinalIgnoreCase))
+            {
+                SetOnJoin(value, args);
                 return;
             }
 
@@ -535,7 +678,13 @@ namespace Carbon.Plugins
             {
                 bool quotedName = i == 1 && TrySteamId(args[0], out _) &&
                     args.Length >= 3 && args[2].Equals("emoji", StringComparison.OrdinalIgnoreCase);
-                command.Append(' ').Append(QuoteArgument(args[i], quotedName));
+                bool quotedMessage = i == 2 && args.Length >= 3 &&
+                    args[0].Equals("server", StringComparison.OrdinalIgnoreCase) &&
+                    args[1].Equals("onjoin", StringComparison.OrdinalIgnoreCase) &&
+                    !args[i].Equals("none", StringComparison.OrdinalIgnoreCase) &&
+                    !args[i].Equals("delay", StringComparison.OrdinalIgnoreCase) &&
+                    !args[i].Equals("reset", StringComparison.OrdinalIgnoreCase);
+                command.Append(' ').Append(QuoteArgument(args[i], quotedName || quotedMessage));
             }
 
             return timestamp.ToString("yyyy-MM-dd HH:mm:ss", Invariant) + " " + actor + " SET: " + command;
@@ -561,7 +710,12 @@ namespace Carbon.Plugins
                 "admin emoji = " + EmojiStatus(settings.AdminEmoji),
                 "moderator emoji = " + EmojiStatus(settings.ModeratorEmoji),
                 "player emoji = " + EmojiStatus(settings.PlayerEmoji),
-                "server emoji = " + EmojiStatus(settings.ServerEmoji)
+                "server emoji = " + EmojiStatus(settings.ServerEmoji),
+                "server onjoin = " + (settings.ServerOnJoin.Length == 0 ? "none" :
+                    QuoteArgument(settings.ServerOnJoin, true)),
+                "server onjoin delay = " + settings.ServerOnJoinDelay.ToString(Invariant) + " seconds",
+                "server onjoin repeat = " + (settings.ServerOnJoinRepeat == 0 ? "0 [disabled]" :
+                    settings.ServerOnJoinRepeat.ToString(Invariant) + " minutes")
             };
             foreach (var entry in settings.PersonalEmoji)
                 lines.Add(entry.Key + " " + QuoteArgument(entry.Value.Name, true) + " emoji = " + entry.Value.Emoji);
@@ -624,7 +778,20 @@ namespace Carbon.Plugins
                 return;
             }
 
+            Settings previous = settings;
             settings = candidate;
+
+            // Invalidate any pending joins if the master switch or the message is disabled.
+            // Re-enabling the feature must not revive previously cancelled welcome messages.
+            if (previous.Master == 1 && previous.ServerOnJoin.Length != 0 &&
+                (candidate.Master == 0 || candidate.ServerOnJoin.Length == 0))
+                onJoinGeneration++;
+
+            // Do not restart the announcement countdown for unrelated configuration changes.
+            bool repeatChanged = previous.Master != candidate.Master ||
+                previous.ServerOnJoin != candidate.ServerOnJoin ||
+                previous.ServerOnJoinRepeat != candidate.ServerOnJoinRepeat;
+            bool repeatReady = !repeatChanged || RefreshOnJoinRepeat();
 
             try
             {
@@ -636,11 +803,13 @@ namespace Carbon.Plugins
             catch (Exception exception)
             {
                 PrintError("Unable to write configuration audit log: " + exception.Message.TrimEnd('.'));
-                arg.ReplyWith("Saved, but ERROR - configuration change could not be logged");
+                arg.ReplyWith(repeatReady ? "Saved, but ERROR - configuration change could not be logged" :
+                    "Saved, but ERROR - onjoin repeat timer could not be updated and configuration change could not be logged");
                 return;
             }
 
-            arg.ReplyWith("Saved");
+            arg.ReplyWith(repeatReady ? "Saved" :
+                "Saved, but ERROR - onjoin repeat timer could not be updated. Check the server console");
         }
     }
 }
